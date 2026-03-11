@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/navigation/detail_route.dart';
 import '../core/network/dio_error.dart';
 import '../core/theme/app_theme.dart';
 import '../models/risk_event.dart';
@@ -33,6 +34,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Timer? _liveRefreshTimer;
   bool _autoRefreshInFlight = false;
   GoogleMapController? _mapController;
+  String _locationStatusLine = 'Lat/Lng: -- | Updated: --';
+  String? _locationIssue;
 
   @override
   void initState() {
@@ -76,12 +79,44 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return '$month/$day $hour:$minute';
   }
 
-  void _applyHeartbeatToState(Map<String, dynamic>? heartbeat) {
-    final lat = (heartbeat?['latitude'] as num?)?.toDouble();
-    final lng = (heartbeat?['longitude'] as num?)?.toDouble();
-    _patientLocation = lat != null && lng != null ? LatLng(lat, lng) : null;
-    _lastHeartbeatAt = DateTime.tryParse(heartbeat?['createdAt']?.toString() ?? '');
+  double? _parseCoordinate(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim());
+    return null;
+  }
 
+  void _applyHeartbeatToState(Map<String, dynamic>? heartbeat) {
+    _lastHeartbeatAt = DateTime.tryParse(heartbeat?['createdAt']?.toString() ?? '');
+    final rawLat = heartbeat?['latitude'];
+    final rawLng = heartbeat?['longitude'];
+    final updatedText = _formatHeartbeatTime(_lastHeartbeatAt);
+
+    if (rawLat == null || rawLng == null) {
+      _patientLocation = null;
+      _locationIssue = 'missing';
+      _locationStatusLine = 'Lat/Lng: missing in heartbeat | Updated: $updatedText';
+      return;
+    }
+
+    final lat = _parseCoordinate(rawLat);
+    final lng = _parseCoordinate(rawLng);
+    final hasInvalidNumber = lat == null || lng == null || !lat.isFinite || !lng.isFinite;
+    final safeLat = lat ?? 0;
+    final safeLng = lng ?? 0;
+    final outOfRange = !hasInvalidNumber && (safeLat.abs() > 90 || safeLng.abs() > 180);
+    final unusableSentinel = !hasInvalidNumber && safeLat.abs() < 0.000001 && safeLng.abs() < 0.000001;
+
+    if (hasInvalidNumber || outOfRange || unusableSentinel) {
+      _patientLocation = null;
+      _locationIssue = 'invalid';
+      _locationStatusLine = 'Lat/Lng invalid ($rawLat, $rawLng) | Updated: $updatedText';
+      return;
+    }
+
+    _patientLocation = LatLng(safeLat, safeLng);
+    _locationIssue = null;
+    _locationStatusLine = 'Lat: ${safeLat.toStringAsFixed(6)}, Lng: ${safeLng.toStringAsFixed(6)} | Updated: $updatedText';
   }
 
   Future<void> _centerMap({bool animated = true}) async {
@@ -202,6 +237,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Widget _buildMapSnippet(Color muted) {
     if (_patientLocation == null) {
+      final message = _locationIssue == 'invalid'
+          ? 'Latest heartbeat has invalid coordinates.'
+          : 'Patient heartbeat will appear here.';
       return Container(
         height: 180,
         decoration: BoxDecoration(
@@ -215,7 +253,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Icon(Icons.location_off_outlined, color: muted, size: 32),
               const SizedBox(height: 8),
               Text(
-                'No location yet.\nPatient heartbeat will appear here.',
+                'No location yet.\n$message',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: muted),
               ),
@@ -378,6 +416,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       const SizedBox(height: 16),
                       _buildMapSnippet(muted),
+                      const SizedBox(height: 10),
+                      Text(
+                        _locationStatusLine,
+                        style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w500),
+                      ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
@@ -471,19 +514,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     label: 'Upload MRI',
                     icon: Icons.image_search_outlined,
                     color: const Color(0xFF6366F1), // Indigo
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MriUploadScreen())),
+                    onTap: () => pushDetailPage(context, const MriUploadScreen()),
                   ),
                   _ModernActionTile(
                     label: 'Daily Check-in',
                     icon: Icons.assignment_outlined,
                     color: const Color(0xFF14B8A6), // Teal
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClinicalFormScreen())),
+                    onTap: () => pushDetailPage(context, const ClinicalFormScreen()),
                   ),
                   _ModernActionTile(
                     label: 'Patient Pairing',
                     icon: Icons.phonelink_ring_outlined,
                     color: const Color(0xFFF59E0B), // Amber
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairingScreen())),
+                    onTap: () => pushDetailPage(context, const PairingScreen()),
                   ),
                 ],
               ),

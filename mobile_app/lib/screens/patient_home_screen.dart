@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../core/navigation/detail_route.dart';
 import '../core/network/dio_error.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/session_provider.dart';
@@ -186,7 +187,7 @@ class _PatientHomeScreenState extends ConsumerState<PatientHomeScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairingScreen())),
+            onPressed: () => pushDetailPage(context, const PairingScreen()),
             icon: const Icon(Icons.phonelink_ring_outlined),
             tooltip: 'Pairing settings',
           ),

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/navigation/detail_route.dart';
 import '../core/network/dio_error.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/session_provider.dart';
@@ -177,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: const Text('Manage Device Pairing'),
                     subtitle: Text('Generate code or join a patient', style: TextStyle(color: muted, fontSize: 13)),
                     trailing: const Icon(Icons.chevron_right, color: Colors.black26),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairingScreen())),
+                    onTap: () => pushDetailPage(context, const PairingScreen()),
                   ),
                   const Divider(height: 1, indent: 56),
                   ListTile(

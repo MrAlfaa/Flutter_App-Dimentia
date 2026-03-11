@@ -98,6 +98,17 @@ cd ../mobile_app
 flutter pub get
 ```
 
+### Google Maps API checklist (required for in-app map tiles)
+1. In Google Cloud Console, enable:
+   - `Maps SDK for Android`
+2. Ensure billing is enabled for the same project.
+3. Set `GOOGLE_MAPS_API_KEY` in `server/.env` (the Android manifest reads it through Gradle placeholder injection).
+4. For local debug validation on Windows + macOS, use an **unrestricted** key first.
+5. After map works, harden the key:
+   - restrict by Android app
+   - package name: `com.example.mobile_app`
+   - add debug SHA-1 fingerprints for each development machine.
+
 ## 4) Run On Physical Android Phone (USB Debugging)
 ### Android phone preparation
 1. Enable Developer Options.
@@ -181,7 +192,9 @@ flutter run
 ## 9) Common Troubleshooting
 - Map tiles blank:
   - check `GOOGLE_MAPS_API_KEY` in `server/.env`
-  - ensure Maps SDK for Android is enabled in Google Cloud
+  - ensure `Maps SDK for Android` is enabled
+  - ensure billing is enabled on that Google Cloud project
+  - start with unrestricted debug key, then apply package + SHA-1 restrictions after validation
   - rebuild app: `flutter clean && flutter pub get && flutter run`
 
 - Backend unreachable from app:
