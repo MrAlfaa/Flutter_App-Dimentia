@@ -1,0 +1,47 @@
+# Secrets
+server/.env
+mobile_app/.env
+
+# Local environments and dependency folders
+server/.venv/
+server/venv/
+server/env/
+server/node_modules/
+**/__pycache__/
+*.py[cod]
+
+# Large local datasets/artifacts (do not push to GitHub)
+MRI_Data_set/MRI_Data_set.zip
+MRI_Data_set/*.zip
+MRI_Data_set/MRI_Data_set/
+Clinical Model/archive.zip
+Clinical Model/archive/
+!MRI_Data_set/mri_mobilenetv2_fp16.tflite
+
+# Python/Notebook cache
+**/.ipynb_checkpoints/
+
+# Node
+server/coverage/
+server/*.log
+
+# Flutter / Dart
+mobile_app/.dart_tool/
+mobile_app/build/
+mobile_app/.flutter-plugins
+mobile_app/.flutter-plugins-dependencies
+mobile_app/.idea/
+mobile_app/*.iml
+mobile_app/*_output.txt
+mobile_app/*.log
+mobile_app/android/.gradle/
+mobile_app/android/.kotlin/
+mobile_app/android/local.properties
+mobile_app/android/app/.cxx/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+__MACOSX/
+.vscode/
+.idea/
